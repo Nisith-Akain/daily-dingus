@@ -63,7 +63,7 @@ let pending = null;     // a post to scroll to once its channel has loaded
 let channel = null;     // null means every channel
 let unsubscribe = null;
 let posts = new Map();  // id -> { id, ref, snap, data, node }
-let sort = 'new';        // or 'hot'
+let sort = 'top';       // or 'new'
 let oldest = null;
 let unseen = 0;
 
@@ -856,17 +856,19 @@ function drop(id) {
   posts.delete(id);
 }
 
-// Trending keeps its order until it's asked for again, so posts don't jump about while people read.
+// Popular keeps its order until it's asked for again, so posts don't jump about while people read.
 function rank() {
-  const hot = [...posts.values()].sort((a, b) => heat(b.data) - heat(a.data));
-  hot.forEach((p, i) => { p.rank = i; });
+  const top = [...posts.values()].sort((a, b) => love(b.data) - love(a.data) || millis(b.data.createdAt) - millis(a.data.createdAt));
+  top.forEach((p, i) => { p.rank = i; });
 }
 
 function draw() {
   const feed = $('feed');
   const sorted = [...posts.values()].sort((a, b) => b.data.createdAt.toMillis() - a.data.createdAt.toMillis());
   oldest = sorted.findLast((p) => !p.extra)?.snap ?? null;
-  if (sort === 'hot') sorted.sort((a, b) => (a.rank ?? -1) - (b.rank ?? -1));
+  if (sort === 'top') sorted.sort((a, b) => (a.rank ?? -1) - (b.rank ?? -1));
+  // Newest runs in date order without gaps, so popular posts from further back wait for "older posts".
+  sorted.forEach((p) => { p.node.hidden = sort === 'new' && p.extra && !!p.popular; });
   sorted.forEach((p, i) => { if (feed.children[i] !== p.node) feed.insertBefore(p.node, feed.children[i] ?? null); });
   feed.setAttribute('aria-busy', 'false');
   $('empty').hidden = posts.size > 0;
@@ -876,6 +878,28 @@ function draw() {
 
 const feedQuery = (...more) => query(collection(db, ...root, 'posts'), where('hidden', '==', false),
   ...(channel ? [where('channel', '==', channel)] : []), orderBy('createdAt', 'desc'), ...more, limit(PAGE));
+
+// The feed loads the newest posts, so popular ones from further back are fetched on their own.
+// A feed that fits on one page has them all already.
+let popular = null;      // the list of posts they were last added to
+async function findPopular() {
+  const mine = posts;
+  if (sort !== 'top' || popular === mine || mine.size < PAGE) return;
+  popular = mine;
+  const most = (field, n) => getDocs(query(collection(db, ...root, 'posts'), where('hidden', '==', false),
+    ...(channel ? [where('channel', '==', channel)] : []), where(field, '>', 0), orderBy(field, 'desc'), limit(n)));
+  try {
+    const snaps = await Promise.all([most('commentCount', 10), ...Object.keys(REACTIONS).map((k) => most(k, 5))]);
+    if (mine !== posts) return;
+    snaps.flatMap((s) => s.docs).forEach((d) => {
+      if (posts.has(d.id)) return;
+      put(d, true);
+      posts.get(d.id).popular = true;
+    });
+    rank();
+    draw();
+  } catch (e) { console.warn('popular posts', e); if (popular === mine) popular = null; }
+}
 
 function subscribe() {
   unsubscribe?.();
@@ -895,7 +919,7 @@ function subscribe() {
     if (first && snap.empty && snap.metadata.fromCache && navigator.onLine) return;  // wait for the server
     $('notice').hidden = true;
     // Back after a long gap: nothing overlaps, so start the list again instead of leaving a hole.
-    if (!first && snap.size === PAGE && !snap.docs.some((d) => posts.has(d.id))) [...posts.keys()].forEach(drop);
+    if (!first && snap.size === PAGE && !snap.docs.some((d) => posts.has(d.id))) { [...posts.keys()].forEach(drop); popular = null; }
 
     const floor = snap.docs.at(-1)?.data({ serverTimestamps: 'estimate' }).createdAt.toMillis() ?? 0;
     for (const change of snap.docChanges()) {
@@ -917,6 +941,7 @@ function subscribe() {
     if (!settled) rank();
     settled ||= !snap.metadata.fromCache;
     draw();
+    if (settled) findPopular();
     if (first) $('olderBtn').hidden = snap.size < PAGE;
     else if (snap.size === PAGE && posts.size > PAGE && $('olderBtn').dataset.done !== '1') $('olderBtn').hidden = false;
     first = false;
@@ -959,6 +984,7 @@ function setSort(to) {
   if ($('feed').getAttribute('aria-busy') === 'true') return;   // it sorts when it loads
   rank();
   draw();
+  findPopular();
 }
 document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => setSort(b.dataset.sort)));
 $('emptyBtn').addEventListener('click', openPost);
@@ -984,6 +1010,7 @@ async function jumpTo(id, from) {
     }
   }
   const p = posts.get(id);
+  p.popular = p.node.hidden = false;
   if (from.talk && !p.stopComments) toggleComments(p);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   p.node.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
@@ -1019,7 +1046,9 @@ function line(cls, ...parts) { const n = el('span', cls); n.append(...parts); re
 function when(ms) { const t = el('time', '', ago(new Date(ms))); t.dateTime = new Date(ms).toISOString(); return t; }
 
 const reactions = (d) => Object.keys(REACTIONS).reduce((n, k) => n + (d[k] ?? 0), 0);
-// Comments count most, then reactions, and it all fades with age.
+// Everything people did with a post, for the Popular order.
+const love = (d) => (d.commentCount ?? 0) + reactions(d);
+// For the Trending panel: comments count most, then reactions, and it all fades with age.
 function heat(d) {
   const hours = Math.max(0, Date.now() - millis(d.createdAt)) / 3.6e6;
   return (1 + 3 * (d.commentCount ?? 0) + reactions(d)) / (hours + 2) ** 0.8;
@@ -1462,7 +1491,7 @@ for (const [value, label] of [['', 'No tag'], ...Object.entries(TAGS)]) {
 
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 addEventListener('hashchange', () => { explore(false); route(); });
-setSort('new');
+setSort('top');
 route();
 watchChannels();
 watchActivity();
