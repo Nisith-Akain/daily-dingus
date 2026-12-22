@@ -94,15 +94,38 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="aliasDlg" aria-labelledby="aliasH">
+  <h2 id="aliasH">Pick an alias</h2>
   <form id="aliasForm" novalidate>
-    <h2 id="aliasH">Pick an alias</h2>
-    <p>This name goes on your posts. No email or password needed.</p>
+    <p id="aliasIntro">This name goes on your posts. No email or password needed.</p>
     <label for="aliasIn">Alias</label>
     <input id="aliasIn" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="aliasHint aliasErr">
-    <p class="hint" id="aliasHint">2 to 20 letters, numbers, dashes or underscores. It lives in this browser, so clearing your browsing data loses it.</p>
+    <p class="hint" id="aliasHint">2 to 20 letters, numbers, dashes or underscores.</p>
     <p class="err" id="aliasErr" role="alert"></p>
-    <div class="row"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn cheese" type="submit">Save alias</button></div>
+    <div class="row"><button class="btn plain" type="button" data-close>Close</button><button class="btn cheese" type="submit">Save alias</button></div>
   </form>
+  <section id="tokenBox" aria-labelledby="tokenL">
+    <hr>
+    <label for="tokenOut" id="tokenL">Your token</label>
+    <div class="token"><input id="tokenOut" readonly aria-describedby="tokenHint"><button class="btn cheese" id="copyBtn" type="button">Copy</button></div>
+    <p class="hint" id="tokenHint">Save this somewhere private. It brings your alias back if you clear your browsing data or change device. Anyone who has it can post as you, and a lost token can't be replaced.</p>
+    <p class="err" id="tokenErr" role="alert"></p>
+    <div class="row" id="tokenRow"><button class="btn cheese" id="tokenDone" type="button">I've saved it</button></div>
+  </section>
+  <details id="useBox">
+    <summary id="useH">Already have an alias? Use its token</summary>
+    <form id="useForm" novalidate>
+      <label for="tokenIn">Token</label>
+      <input id="tokenIn" maxlength="60" placeholder="DINGUS-" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="useErr">
+      <p class="err" id="useErr" role="alert"></p>
+      <div class="row"><button class="btn plain" type="submit">Use token</button></div>
+    </form>
+  </details>
+  <details id="byeBox">
+    <summary>Delete this alias for good</summary>
+    <p class="hint">Your token stops working and this can't be undone. You can keep your posts up or take everything down with it.</p>
+    <p class="err" id="byeErr" role="alert"></p>
+    <div class="stack"><button class="btn plain" id="byeAlias" type="button">Delete alias, keep my posts</button><button class="btn danger" id="byeAll" type="button">Delete alias and all my posts</button></div>
+  </details>
 </dialog>
 
 <dialog id="postDlg" class="wide" aria-labelledby="postH">

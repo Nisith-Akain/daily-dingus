@@ -1,8 +1,12 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {
+  getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, linkWithCredential,
+  reauthenticateWithCredential, EmailAuthProvider, deleteUser, signOut,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where,
-  orderBy, limit, startAfter, onSnapshot, getDoc, getDocFromCache, getDocs, writeBatch, runTransaction,
+  orderBy, limit, startAfter, onSnapshot, getDoc, getDocFromCache, getDocs, getDocsFromServer,
+  collectionGroup, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, increment, Bytes,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig, root } from './config.js';
@@ -110,6 +114,7 @@ setInterval(() => document.querySelectorAll('time').forEach((t) => { t.textConte
 const authReady = new Promise((ready) => {
   onAuthStateChanged(auth, async (user) => {
     if (user && me?.uid !== user.uid) await loadMe(user);
+    if (!user && me) { me = null; showMe(); }   // deleted, here or in another tab
     ready();
   });
 });
@@ -171,13 +176,114 @@ async function ensureUser() {
   if (me?.uid !== auth.currentUser.uid) await loadMe(auth.currentUser);
 }
 
+/* ---------- tokens: how an alias comes back after the browser forgets it ---------- */
+
+// A token is 20 random characters. It works as a sign-in that nobody has to make up or remember.
+const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O or U, which are easy to misread
+const newToken = () => [...crypto.getRandomValues(new Uint8Array(20))].map((n) => LETTERS[n % 32]).join('');
+const showToken = (t) => `DINGUS-${t.match(/.{4}/g).join('-')}`;
+function readToken(text) {
+  const t = text.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^DINGUS/, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  return t.length === 20 && [...t].every((c) => LETTERS.includes(c)) ? t : null;
+}
+async function tokenLogin(t) {
+  const hash = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
+    .map((n) => n.toString(16).padStart(2, '0')).join('');
+  return [`${(await hash(`name:${t}`)).slice(0, 40)}@dailydingus.invalid`, await hash(`pass:${t}`)];
+}
+const tokenFor = (uid) => { const kept = stored('token', null); return kept?.uid === uid ? kept : null; };
+
+// Gives the person signed in here a token, or finds the one they have. It's written down before it's
+// switched on, so a dropped connection can't leave a working token that nobody knows.
+async function ensureToken() {
+  const user = auth.currentUser;
+  let kept = tokenFor(user.uid);
+  if (kept?.on) return kept.token;
+  if (!kept) {
+    if (!user.isAnonymous) return null;   // has one, but this browser lost its copy
+    kept = { uid: user.uid, token: newToken(), on: false };
+    store('token', kept);
+  }
+  const login = await tokenLogin(kept.token);
+  try {
+    await linkWithCredential(user, EmailAuthProvider.credential(...login));
+  } catch (e) {
+    if (!['auth/email-already-in-use', 'auth/provider-already-linked', 'auth/credential-already-in-use'].includes(e.code)) throw e;
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(...login));   // it did get switched on last time
+  }
+  store('token', { ...kept, on: true });
+  return kept.token;
+}
+
+async function drawToken() {
+  const who = me.uid;
+  $('tokenOut').value = 'Getting your token';
+  $('copyBtn').disabled = true;
+  $('tokenErr').textContent = '';
+  try {
+    const t = await ensureToken();
+    if (me?.uid !== who) return;
+    $('tokenOut').value = t ? showToken(t) : '';
+    $('copyBtn').disabled = !t;
+    if (!t) $('tokenErr').textContent = 'This browser lost its copy of your token. The one you saved still works.';
+  } catch (e) {
+    $('tokenOut').value = '';
+    $('tokenErr').textContent = explain(e) ?? "Your token didn't load. Close this and try again.";
+  }
+}
+
+$('tokenOut').addEventListener('focus', () => $('tokenOut').select());
+$('copyBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('tokenOut').value);
+    $('copyBtn').textContent = 'Copied';
+    setTimeout(() => { $('copyBtn').textContent = 'Copy'; }, 2000);
+  } catch { $('tokenOut').focus(); $('tokenErr').textContent = "It didn't copy. Select the token and copy it yourself."; }
+});
+
+/* ---------- the alias window ---------- */
+
 let afterAlias = null;
 function openAlias(then) {
   afterAlias = then ?? null;
-  $('aliasH').textContent = me?.alias ? 'Change your alias' : 'Pick an alias';
+  const mine = !!me?.alias;
+  $('aliasH').textContent = mine ? 'Your alias' : 'Pick an alias';
+  $('aliasIntro').hidden = mine;
+  $('aliasForm').hidden = false;
   $('aliasIn').value = me?.alias ?? '';
-  $('aliasErr').textContent = '';
+  $('tokenIn').value = '';
+  $('aliasErr').textContent = $('useErr').textContent = $('byeErr').textContent = '';
+  $('tokenBox').hidden = $('byeBox').hidden = !mine;
+  $('tokenRow').hidden = true;
+  $('useBox').hidden = $('useBox').open = $('byeBox').open = false;
+  $('useH').textContent = mine ? 'Switch to another alias with its token' : 'Already have an alias? Use its token';
+  if (mine) drawToken();
   $('aliasDlg').showModal();
+}
+
+// Someone new sees their token once before carrying on, because it's no use if they never save it.
+function showNewToken() {
+  $('aliasH').textContent = `You're ${me.alias}`;
+  $('aliasForm').hidden = $('useBox').hidden = $('byeBox').hidden = true;
+  $('tokenBox').hidden = $('tokenRow').hidden = false;
+  $('tokenDone').focus();
+  drawToken();
+}
+$('tokenDone').addEventListener('click', () => { $('aliasDlg').close(); afterAlias?.(); });
+
+async function saveAlias(alias) {
+  await ensureUser();
+  const key = alias.toLowerCase();
+  await runTransaction(db, async (tx) => {
+    const claimRef = at('aliases', key);
+    const userRef = at('users', me.uid);
+    const claim = await tx.get(claimRef);
+    const user = await tx.get(userRef);
+    if (claim.exists() && claim.data().uid !== me.uid) throw Object.assign(new Error('taken'), { code: 'taken' });
+    if (!claim.exists()) tx.set(claimRef, { uid: me.uid });
+    if (user.exists()) tx.update(userRef, { alias, aliasKey: key });
+    else tx.set(userRef, { alias, aliasKey: key });
+  });
 }
 
 $('aliasForm').addEventListener('submit', async (ev) => {
@@ -193,21 +299,16 @@ $('aliasForm').addEventListener('submit', async (ev) => {
   const btn = ev.submitter ?? $('aliasForm').querySelector('[type=submit]');
   btn.disabled = true;
   try {
-    await ensureUser();
-    const key = alias.toLowerCase();
-    await runTransaction(db, async (tx) => {
-      const claimRef = at('aliases', key);
-      const userRef = at('users', me.uid);
-      const claim = await tx.get(claimRef);
-      const user = await tx.get(userRef);
-      if (claim.exists() && claim.data().uid !== me.uid) throw Object.assign(new Error('taken'), { code: 'taken' });
-      if (!claim.exists()) tx.set(claimRef, { uid: me.uid });
-      if (user.exists()) tx.update(userRef, { alias, aliasKey: key });
-      else tx.set(userRef, { alias, aliasKey: key });
-    });
+    const first = !me?.alias;
+    try { await saveAlias(alias); } catch (e) {
+      if (e.code !== 'permission-denied' || !first) throw e;
+      await forgetMe();   // this sign-in was deleted on another device, so start with a new one
+      await saveAlias(alias);
+    }
     me.alias = alias;
     showMe();
     checkIn();
+    if (first) { showNewToken(); return; }
     $('aliasDlg').close();
     toast(`You're posting as ${alias}`);
     afterAlias?.();
@@ -215,6 +316,123 @@ $('aliasForm').addEventListener('submit', async (ev) => {
     err.textContent = e.code === 'taken' ? `${alias} is taken. Try another one.` : explain(e) ?? "That alias didn't save. Try again.";
   } finally { btn.disabled = false; }
 });
+
+$('useForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const err = $('useErr');
+  err.textContent = '';
+  const token = readToken($('tokenIn').value);
+  if (!token) { err.textContent = "That isn't a whole token. It's DINGUS and five groups of four letters and numbers."; return; }
+  if (me?.alias && tokenFor(me.uid)?.token === token) { err.textContent = `That's the token for ${me.alias}, which you're using now.`; return; }
+  if (me?.alias && !await ask('Switch alias?', `Save the token for ${me.alias} first, or you won't be able to come back to it.`, 'Switch')) return;
+  const btn = $('useForm').querySelector('[type=submit]');
+  btn.disabled = true;
+  try {
+    await authReady;
+    const { user } = await signInWithEmailAndPassword(auth, ...await tokenLogin(token));
+    store('token', { uid: user.uid, token, on: true });
+    reacted = {};   // those were someone else's picks
+    store('reacted', reacted);
+    if (!(await getDoc(at('users', user.uid))).exists()) {
+      await forgetMe();
+      err.textContent = 'That alias was deleted.';
+      return;
+    }
+    await loadMe(user);
+    $('aliasDlg').close();
+    toast(`Welcome back, ${me.alias}`);
+    afterAlias?.();
+  } catch (e) {
+    err.textContent = ['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(e.code) ? 'No alias has that token. Check it for typos.'
+      : e.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.'
+      : explain(e) ?? "The token didn't go through. Try again.";
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- deleting an alias ---------- */
+
+// Signs this browser out and forgets everything it kept for that person.
+async function forgetMe() {
+  localStorage.removeItem('token');
+  reacted = {};
+  store('reacted', reacted);
+  await signOut(auth);
+  me = null;
+  showMe();
+}
+
+// Everything they wrote, voted out or not, 20 at a time until there's none left.
+async function eachOfMine(from, each) {
+  const uid = me.uid;
+  for (;;) {
+    const snap = await getDocsFromServer(query(from, where('uid', '==', uid), limit(20)));
+    for (const d of snap.docs) await each(d);
+    if (snap.size < 20) return;
+  }
+}
+
+async function deleteMyWords() {
+  await eachOfMine(collection(db, ...root, 'posts'), async (d) => {
+    await runTransaction(db, (tx) => takeDown(tx, d.id, () => true, d.data().hasImage));
+    drop(d.id);
+    recent.delete(d.id);
+  });
+  await eachOfMine(collectionGroup(db, 'comments'), async (d) => {
+    try {
+      if (d.data().hidden) throw Object.assign(new Error('not counted'), { code: 'not-found' });
+      const post = d.ref.parent.parent;
+      await uncomment(d.ref, d.data(), post, (await getDoc(post)).data());
+    } catch (e) {
+      if (!['not-found', 'permission-denied'].includes(e.code)) throw e;
+      await deleteDoc(d.ref);   // the post it was on is gone, so there's no count to change
+    }
+  });
+  await eachOfMine(collection(db, ...root, 'ads'), (d) => deleteDoc(d.ref));
+}
+
+async function sayGoodbye(all) {
+  const { alias, uid } = me;
+  if (!await ask(`Delete ${alias} for good?`, all
+    ? 'Your alias, posts, comments and ads will all be gone, and your token will stop working. Channels you made stay, because other people post in them.'
+    : `Your token will stop working. Your posts, comments and ads stay up as ${alias}, and you won't be able to delete them later.`,
+  all ? 'Delete everything' : 'Delete alias')) return;
+  const err = $('byeErr');
+  const btn = $(all ? 'byeAll' : 'byeAlias');
+  const label = btn.textContent;
+  const buttons = $('aliasDlg').querySelectorAll('button[type=submit], #byeAll, #byeAlias');
+  err.textContent = '';
+  buttons.forEach((b) => { b.disabled = true; });
+  btn.textContent = 'Deleting, keep this open';
+  try {
+    if (all) await deleteMyWords();
+    const batch = writeBatch(db);
+    batch.delete(at('users', uid));
+    batch.set(at('gone', uid), {});
+    await batch.commit();
+    // The alias is gone from here on. What's left is tidying up, so a hiccup isn't worth stopping for.
+    if (all) await eachOfMine(collection(db, ...root, 'aliases'), (d) => deleteDoc(d.ref)).catch((e) => console.warn('name kept', e));
+    try {
+      const kept = tokenFor(uid);
+      if (kept?.on) await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(...await tokenLogin(kept.token)));
+      await deleteUser(auth.currentUser);
+    } catch (e) { console.warn('sign-in kept', e.code); }
+    await forgetMe();
+    $('picks').replaceChildren();
+    draw();
+    drawSides();
+    $('aliasDlg').close();
+    toast(all ? `${alias} and everything they wrote is gone` : `${alias} is gone. The posts are still up`);
+  } catch (e) {
+    err.textContent = explain(e) ?? "It didn't all delete. Press the button again to finish.";
+    draw();
+    drawSides();
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+    btn.textContent = label;
+  }
+}
+$('byeAlias').addEventListener('click', () => sayGoodbye(false));
+$('byeAll').addEventListener('click', () => sayGoodbye(true));
 
 /* ---------- images ---------- */
 
@@ -779,13 +997,18 @@ async function sendComment(p, box, send, err) {
   } finally { send.disabled = false; }
 }
 
+// The post stops naming them as the last to comment, too.
+async function uncomment(ref, d, postRef, post) {
+  const batch = writeBatch(db);
+  batch.delete(ref);
+  batch.update(postRef, { commentCount: increment(-1), lastComment: ref.id, ...(post?.lastBy === d.alias ? { lastBy: '' } : {}) });
+  await batch.commit();
+}
+
 async function removeComment(item) {
   if (!await ask('Delete this comment?', `"${item.data.body}" will be gone for good.`, 'Delete comment')) return;
   try {
-    const batch = writeBatch(db);
-    batch.delete(item.ref);
-    batch.update(item.post.ref, { commentCount: increment(-1), lastComment: item.id });
-    await batch.commit();
+    await uncomment(item.ref, item.data, item.post.ref, item.post.data);
     toast('Comment deleted');
   } catch (e) { toast(explain(e) ?? "The comment wasn't deleted. Try again."); }
 }
@@ -1065,7 +1288,7 @@ function drawSides() {
   const fresh = [...all].sort((a, b) => activeAt(b.d) - activeAt(a.d)).slice(0, 8);
   $('activity').replaceChildren(...fresh.map(({ id, d }) => {
     const said = wasComment(d);
-    return sideLink(id, d, said, line('what', el('b', '', said ? d.lastBy : d.alias), said ? ' commented on ' : ' posted ', d.title), line('sub', when(activeAt(d))));
+    return sideLink(id, d, said, line('what', el('b', '', said ? d.lastBy : d.alias), said ? ' commented on ' : ' posted ', d.title), line('sub', when(said ? activeAt(d) : millis(d.createdAt))));
   }));
   $('trendingNone').hidden = $('activityNone').hidden = all.length > 0;
   if (!$('searchIn').value.trim() && !$('picks').childElementCount) drawPicks();
