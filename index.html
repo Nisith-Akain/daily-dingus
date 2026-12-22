@@ -1,0 +1,55 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Dingus updates</title>
+<meta name="description" content="What's new on Daily Dingus, your hub of misinformation.">
+<meta name="theme-color" content="#c9a97c">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,700;1,400&family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/pixels.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Daily Dingus</h1>
+  <p>Your hub of misinformation. This page is only the news about it.</p>
+  <a class="scene" id="scene" href="https://dailydingus.web.app/">
+    <canvas id="pixels" aria-hidden="true"></canvas>
+    <span class="go">Go to the real Daily Dingus</span>
+  </a>
+</header>
+
+<main class="updates">
+  <h2 class="heading">What's new</h2>
+{%- assign written = site.pages | where_exp: "p", "p.path contains 'updates/'" -%}
+{%- assign texts = site.static_files | where: "extname", ".txt" -%}
+{%- assign all = written | concat: texts | sort: "name" | reverse -%}
+{%- for u in all -%}
+  {%- unless u.path contains 'updates/' -%}{%- continue -%}{%- endunless -%}
+  {%- assign plain = u.name | split: "." | first -%}
+  {%- assign dash = plain | slice: 4, 1 -%}{%- assign dash2 = plain | slice: 7, 1 -%}
+  {%- assign day = nil -%}{%- assign label = plain -%}
+  {%- if dash == "-" and dash2 == "-" -%}
+    {%- assign day = plain | slice: 0, 10 -%}{%- assign label = plain | slice: 10, 200 -%}
+  {%- endif -%}
+  {%- assign label = label | replace: "-", " " | replace: "_", " " | strip | capitalize | default: "Update" %}
+  <article class="update">
+    <h3>{{ u.title | default: label | escape }}</h3>
+    {% if day %}<time datetime="{{ day }}">{{ day | date: "%-d %B %Y" }}</time>{% endif %}
+    {% if u.extname == ".txt" %}<div class="words text" data-text="{{ u.path | relative_url | uri_escape }}"></div>
+    {% else %}{% assign body = u.content | strip %}{% assign start = body | slice: 0, 1 %}<div class="words">{% if start == "<" %}{{ body }}{% else %}{{ body | markdownify }}{% endif %}</div>{% endif %}
+  </article>
+{%- else %}
+  <p>Nothing new yet.</p>
+{%- endfor %}
+</main>
+
+<footer><a href="https://github.com/Nisith-Akain/daily-dingus">See the front-end code</a></footer>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Dingus</title>
+<meta name="description" content="Funny memes, bad takes and small stories. Pick an alias and post.">
+<meta name="theme-color" content="#c9a97c">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grandstander:wght@600;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><img src="/logo.svg" alt="" width="66" height="55"><span>Daily Dingus</span></a>
+  <button class="btn plain" id="aliasBtn" type="button">Pick an alias</button>
+</header>
+
+<div class="bar">
+  <nav class="channels" id="channels" aria-label="Channels"></nav>
+  <button class="btn plain" id="exploreBtn" type="button" aria-expanded="false" aria-controls="explore">Explore<span class="dot" id="exploreDot" hidden><span class="sr">new channels</span></span></button>
+</div>
+<div class="layout">
+<aside class="side left" aria-label="Channels and recent activity">
+  <section class="card quick">
+    <h2>Explore channels</h2>
+    <p class="hint">New channels show up here. Press one to add it to your top menu, or to take it off.</p>
+    <ul class="pins" id="allChannels"></ul>
+    <button class="btn plain" id="makeBtn" type="button">Make your own channel</button>
+  </section>
+  <section class="card">
+    <h2>Recent activity</h2>
+    <p class="hint" id="activityNone">New posts and comments show up here.</p>
+    <ul class="links" id="activity"></ul>
+  </section>
+</aside>
+
+<main>
+    <div class="head">
+      <h1 id="feedTitle">Everything</h1>
+      <div class="sort" id="sortBox" role="group" aria-label="Sort posts by"><button type="button" data-sort="new">Newest</button><button type="button" data-sort="hot">Trending</button></div>
+    </div>
+    <section class="explore" id="explore" aria-label="All channels">
+      <div class="split"><p>Every channel, new ones first. Open one, or add it to your top menu.</p><button class="btn cheese" id="makeBtn2" type="button">Make your own channel</button></div>
+      <ul id="exploreList"></ul>
+    </section>
+    <p class="info" id="channelInfo" hidden></p>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="feed" id="feed" aria-busy="true"></div>
+    <div class="empty" id="empty" hidden>
+      <img src="/logo.svg" alt="" width="84" height="70">
+      <p id="emptyText"></p>
+      <button class="btn cheese" id="emptyBtn" type="button"></button>
+    </div>
+    <button class="btn plain older" id="olderBtn" type="button" hidden>Show older posts</button>
+</main>
+
+<aside class="side right" aria-label="Search and trending">
+  <section class="card">
+    <h2>Search</h2>
+    <form id="searchForm" role="search"><input id="searchIn" type="search" placeholder="Posts, people, channels" aria-label="Search posts, people and channels" autocomplete="off"></form>
+    <div id="randomBox">
+      <div class="split"><h3>Random picks</h3><button class="link" id="shuffleBtn" type="button">Shuffle</button></div>
+      <ul class="links" id="picks"></ul>
+    </div>
+    <div id="resultBox" hidden>
+      <p class="hint" id="resultNote" role="status"></p>
+      <ul class="links" id="results"></ul>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Trending</h2>
+    <p class="hint" id="trendingNone">Posts people are talking about show up here.</p>
+    <ol class="links" id="trending"></ol>
+  </section>
+  <section class="card" id="adCard" aria-labelledby="adsH">
+    <div class="split"><h2 id="adsH">Ads</h2><button class="link" id="adNext" type="button" hidden>Next ad</button><button class="btn plain" id="adBtn" type="button">Post an ad</button></div>
+    <p class="hint" id="adNone">This space is free. Sell your couch, your band or your weird uncle.</p>
+    <ul id="adList"></ul>
+  </section>
+</aside>
+</div>
+
+<footer class="end"><button class="link" id="aboutBtn" type="button">About and house rules</button></footer>
+
+<button class="bubble" id="newBtn" type="button">Create your own post</button>
+
+<button class="btn cheese fresh" id="freshBtn" type="button" hidden></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="aliasDlg" aria-labelledby="aliasH">
+  <form id="aliasForm" novalidate>
+    <h2 id="aliasH">Pick an alias</h2>
+    <p>This name goes on your posts. No email or password needed.</p>
+    <label for="aliasIn">Alias</label>
+    <input id="aliasIn" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="aliasHint aliasErr">
+    <p class="hint" id="aliasHint">2 to 20 letters, numbers, dashes or underscores. It lives in this browser, so clearing your browsing data loses it.</p>
+    <p class="err" id="aliasErr" role="alert"></p>
+    <div class="row"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn cheese" type="submit">Save alias</button></div>
+  </form>
+</dialog>
+
+<dialog id="postDlg" class="wide" aria-labelledby="postH">
+  <form id="postForm" novalidate>
+    <h2 id="postH">New post</h2>
+    <label for="chanIn">Channel</label>
+    <select id="chanIn"></select>
+    <label for="titleIn">Title</label>
+    <input id="titleIn" maxlength="80" autocomplete="off">
+    <label for="bodyIn">Text (optional)</label>
+    <textarea id="bodyIn" maxlength="500" rows="4" aria-describedby="bodyLeft"></textarea>
+    <p class="hint" id="bodyLeft">Up to 500 characters.</p>
+    <label for="fileIn">Image (optional)</label>
+    <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+    <p class="hint">You can also paste an image. Big photos are shrunk for you. GIFs can be up to 0.9 MB.</p>
+    <div class="preview" id="preview" hidden><img id="previewImg" alt="Your image"><button class="btn plain" id="dropImg" type="button">Remove image</button></div>
+    <fieldset><legend>How true is it? (optional)</legend><div class="choices" id="tagIn"></div></fieldset>
+    <p class="hint">Anyone on the internet can see your post.</p>
+    <p class="err" id="postErr" role="alert"></p>
+    <div class="row"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn cheese" id="postBtn" type="submit">Post</button></div>
+  </form>
+</dialog>
+
+<dialog id="makeDlg" aria-labelledby="makeH">
+  <form id="makeForm" novalidate>
+    <h2 id="makeH">Make your own channel</h2>
+    <label for="makeIn">Channel name</label>
+    <input id="makeIn" maxlength="24" autocomplete="off" aria-describedby="makeHint makeErr">
+    <p class="hint" id="makeHint">2 to 24 letters, numbers or spaces. Anyone can post in it, and the name can't be changed.</p>
+    <p class="err" id="makeErr" role="alert"></p>
+    <div class="row"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn cheese" id="makeGo" type="submit">Make channel</button></div>
+  </form>
+</dialog>
+
+<dialog id="adDlg" class="wide" aria-labelledby="adH">
+  <form id="adForm" novalidate>
+    <h2 id="adH">Post an ad</h2>
+    <p>It's free and just for fun. Everyone on Daily Dingus can see it.</p>
+    <div id="adPreview" aria-hidden="true"></div>
+    <label for="adHead">Headline</label>
+    <input id="adHead" maxlength="50" autocomplete="off">
+    <label for="adBody">Text (optional)</label>
+    <input id="adBody" maxlength="140" autocomplete="off">
+    <fieldset><legend>Picture</legend><div class="choices" id="emojiIn"></div></fieldset>
+    <fieldset><legend>Colour</legend><div class="choices" id="lookIn"></div></fieldset>
+    <label for="adLink">Link (optional)</label>
+    <input id="adLink" type="url" inputmode="url" maxlength="200" placeholder="https://" autocomplete="off">
+    <p class="err" id="adErr" role="alert"></p>
+    <div class="row"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn cheese" id="adGo" type="submit">Post ad</button></div>
+  </form>
+</dialog>
+
+<dialog id="aboutDlg" class="wide" aria-labelledby="aboutH">
+  <h2 id="aboutH">About Daily Dingus</h2>
+  <p>Your hub of misinformation. Pick a made-up name, post what you like, and don't believe anything you read here.</p>
+  <h3>House rules</h3>
+  <ul>
+    <li>No slurs, and no explicit pictures. Both are blocked.</li>
+    <li>Don't share anyone's private details, including your own.</li>
+    <li>You can make 10 posts a day, each up to 500 characters.</li>
+    <li>There's no moderator. Anyone can vote to remove something, and it goes after 3 to 5 votes, depending on how busy it is.</li>
+    <li>When space runs out, the oldest pictures are cleared first.</li>
+  </ul>
+  <div class="row"><button class="btn cheese" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="voteDlg" aria-labelledby="voteH">
+  <form method="dialog">
+    <h2 id="voteH"></h2>
+    <p class="quote" id="voteWhat"></p>
+    <p class="hint" id="voteTally"></p>
+    <div class="row"><button class="btn plain" value="">Cancel</button><button class="btn plain" value="keep">Keep it</button><button class="btn danger" value="remove">Remove it</button></div>
+  </form>
+</dialog>
+
+<dialog id="askDlg" aria-labelledby="askH">
+  <form method="dialog">
+    <h2 id="askH"></h2>
+    <p id="askText"></p>
+    <div class="row"><button class="btn plain" value="no">Cancel</button><button class="btn danger" id="askYes" value="yes"></button></div>
+  </form>
+</dialog>
+<noscript>Daily Dingus needs JavaScript to load posts.</noscript>
+</body>
+</html>

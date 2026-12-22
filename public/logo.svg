@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" role="img" aria-label="A wedge of cheese with holes">
+  <defs>
+    <clipPath id="top"><path d="M6 46 78 8q34 4 36 38z"/></clipPath>
+    <clipPath id="front"><path d="M6 46h108v42q0 5-5 5H11q-5 0-5-5z"/></clipPath>
+  </defs>
+  <path d="M6 46 78 8q34 4 36 38z" fill="#ffd567"/>
+  <g clip-path="url(#top)" fill="#d4921a">
+    <ellipse cx="82" cy="24" rx="10" ry="5.5"/>
+    <ellipse cx="50" cy="37" rx="7" ry="3.6"/>
+    <ellipse cx="103" cy="38" rx="6" ry="3.4"/>
+  </g>
+  <path d="M6 46h108v42q0 5-5 5H11q-5 0-5-5z" fill="#f5b82e"/>
+  <g clip-path="url(#front)" fill="#d4921a">
+    <circle cx="34" cy="66" r="11"/>
+    <circle cx="72" cy="78" r="8"/>
+    <circle cx="90" cy="58" r="6.5"/>
+    <circle cx="56" cy="55" r="4"/>
+    <circle cx="114" cy="80" r="9"/>
+    <circle cx="14" cy="90" r="7"/>
+  </g>
+  <g clip-path="url(#front)" fill="#b87510">
+    <path d="M23 66a11 11 0 0 1 22 0 11.500 9 0 0 0-22 0zM64 78a8 8 0 0 1 16 0 8.500 6.500 0 0 0-16 0zM83.500 58a6.500 6.500 0 0 1 13 0 7 5 0 0 0-13 0z"/>
+  </g>
+  <path d="M6 46 78 8q34 4 36 38v42q0 5-5 5H11q-5 0-5-5zM6 46h108" fill="none" stroke="#33210f" stroke-width="4" stroke-linejoin="round"/>
+</svg>

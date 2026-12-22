@@ -1,0 +1,9 @@
+title: Daily Dingus updates
+description: What's new on Daily Dingus, your hub of misinformation.
+exclude: [public, README.md, screenshot.png]
+titles_from_headings:
+  enabled: true
+  strip_title: true
+defaults:
+  - scope: { path: updates }
+    values: { layout: update }
