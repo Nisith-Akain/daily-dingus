@@ -25,7 +25,8 @@ async function listFiles() {
     console.warn('using the saved list', e.message);
     let saved = [];
     try { saved = JSON.parse(localStorage.getItem('updates')) ?? []; } catch { /* none saved */ }
-    const built = JSON.parse(document.getElementById('built').textContent).filter(Boolean).map((name) => ({ name }));
+    const names = new Set(JSON.parse(document.getElementById('built').textContent).filter(Boolean));
+    const built = [...names].map((name) => ({ name }));
     return [...saved, ...built.filter((b) => !saved.some((s) => s.name === b.name))];
   }
 }
