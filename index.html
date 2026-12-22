@@ -14,6 +14,7 @@ layout: null
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,700;1,400&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/pixels.js" defer></script>
+<script type="module" src="assets/updates.js"></script>
 </head>
 <body>
 <header>
@@ -27,29 +28,12 @@ layout: null
 
 <main class="updates">
   <h2 class="heading">What's new</h2>
-{%- assign written = site.pages | where_exp: "p", "p.path contains 'updates/'" -%}
-{%- assign texts = site.static_files | where: "extname", ".txt" -%}
-{%- assign all = written | concat: texts | sort: "name" | reverse -%}
-{%- for u in all -%}
-  {%- unless u.path contains 'updates/' -%}{%- continue -%}{%- endunless -%}
-  {%- assign plain = u.name | split: "." | first -%}
-  {%- assign dash = plain | slice: 4, 1 -%}{%- assign dash2 = plain | slice: 7, 1 -%}
-  {%- assign day = nil -%}{%- assign label = plain -%}
-  {%- if dash == "-" and dash2 == "-" -%}
-    {%- assign day = plain | slice: 0, 10 -%}{%- assign label = plain | slice: 10, 200 -%}
-  {%- endif -%}
-  {%- assign label = label | replace: "-", " " | replace: "_", " " | strip | capitalize | default: "Update" %}
-  <article class="update">
-    <h3>{{ u.title | default: label | escape }}</h3>
-    {% if day %}<time datetime="{{ day }}">{{ day | date: "%-d %B %Y" }}</time>{% endif %}
-    {% if u.extname == ".txt" %}<div class="words text" data-text="{{ u.path | relative_url | uri_escape }}"></div>
-    {% else %}{% assign body = u.content | strip %}{% assign start = body | slice: 0, 1 %}<div class="words">{% if start == "<" %}{{ body }}{% else %}{{ body | markdownify }}{% endif %}</div>{% endif %}
-  </article>
-{%- else %}
-  <p>Nothing new yet.</p>
-{%- endfor %}
+  <div class="list" id="updates" aria-live="polite"><p>Loading updates</p></div>
+  <noscript><p>Updates need JavaScript. You can also <a href="https://github.com/Nisith-Akain/daily-dingus/tree/main/updates">read them on GitHub</a>.</p></noscript>
 </main>
 
 <footer><a href="https://github.com/Nisith-Akain/daily-dingus">See the front-end code</a></footer>
+<!-- The file names as of the last build, for when GitHub won't list the folder. -->
+<script type="application/json" id="built">[{% for f in site.pages %}{% if f.path contains 'updates/' %}{{ f.path | split: '/' | last | jsonify }},{% endif %}{% endfor %}{% for f in site.static_files %}{% if f.path contains '/updates/' %}{{ f.path | split: '/' | last | jsonify }},{% endif %}{% endfor %}null]</script>
 </body>
 </html>

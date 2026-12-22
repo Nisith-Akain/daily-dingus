@@ -79,7 +79,7 @@ main h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
 .pin:hover { border-color: var(--ink); }
 .pin[aria-pressed=true] { background: var(--cheese); border-color: var(--ink); }
 .sign { min-width: .8em; text-align: center; }
-.dot { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #c4210f; border: 1.500px solid var(--sheet); margin: -.35rem 0 0 .35rem; }
+.dot { position: relative; display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #c4210f; border: 1.500px solid var(--sheet); margin: -.35rem 0 0 .35rem; }
 .pin .dot { margin: -.15rem 0 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -187,8 +187,9 @@ legend { font-weight: 700; padding: 0; margin-bottom: .25rem; }
 .empty img { rotate: -6deg; }
 .empty { background: var(--sheet); border-bottom: 3px solid var(--edge); border-radius: 3px; padding: 2rem 1.25rem; display: grid; gap: 1rem; justify-items: start; }
 .older { margin-top: 1.25rem; }
-.end { text-align: center; padding: 0 1.25rem 6rem; }
-.end .link { color: var(--ink); }
+.end { text-align: center; padding: 0 1.25rem 6rem; color: var(--soft); font-size: 1rem; }
+.end .link { display: inline-flex; align-items: center; color: inherit; }
+.end .link:hover { color: var(--ink); }
 #aboutDlg h3 { font-size: 1.15rem; margin-top: 1rem; }
 #aboutDlg ul { margin: .4rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
 .fresh { position: fixed; top: 1rem; left: 50%; translate: -50% 0; z-index: 2; }

@@ -175,13 +175,3 @@ document.getElementById('scene').addEventListener('click', (ev) => {
   })(from);
 });
 addEventListener('pageshow', () => document.getElementById('burst')?.remove());   // they pressed Back
-
-/* ---------- plain text updates ---------- */
-
-document.querySelectorAll('[data-text]').forEach(async (box) => {
-  try {
-    const r = await fetch(box.dataset.text);
-    if (!r.ok) throw new Error(r.status);
-    box.textContent = (await r.text()).trim();
-  } catch { box.textContent = "This update didn't load. Refresh to try again."; }
-});

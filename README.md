@@ -37,11 +37,11 @@ It's plain HTML, CSS and JavaScript, with no framework and no build step. Posts 
 
 ## Posting an update
 
-Add a file to the `updates` folder and commit it. The updates page shows it a minute or two later, newest first.
+Add a file to the `updates` folder and commit it. The updates page reads that folder every time someone opens it, so it shows up within a few minutes, newest first.
 
-- Use `.md` for headings, lists and links, or `.txt` for plain writing.
-- Start the name with the date, like `2026-12-24-new-cheese.md`. The date and order come from the name.
-- In a `.md` file, a first line like `# New cheese` becomes the title. Otherwise the title comes from the file name.
+- Use `.md` for headings, lists and links, `.txt` for plain writing, or no ending at all.
+- Start the name with the date, either way round: `2026-12-24-new-cheese.md` or `24-12-2026-new-cheese.md`.
+- A first line like `# New cheese` becomes the title. Otherwise the title comes from the file name.
 
 ## What isn't here
 
