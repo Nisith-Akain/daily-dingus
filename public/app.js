@@ -1712,6 +1712,9 @@ for (const [value, label] of [['', 'No tag'], ...Object.entries(TAGS)]) {
   $('tagIn').append(wrap);
 }
 
+const sides = new ResizeObserver((all) => all.forEach(({ target }) => target.style.setProperty('--tall', `${target.offsetHeight}px`)));
+document.querySelectorAll('.side').forEach((side) => sides.observe(side));
+
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 addEventListener('hashchange', () => { explore(false); route(); });
 setSort('top');

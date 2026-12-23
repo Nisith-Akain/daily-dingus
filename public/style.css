@@ -62,7 +62,8 @@ main h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
 
 /* Full width: the feed in the middle, and the sides share whatever is left. */
 .layout { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 1000px) minmax(290px, 1fr); gap: 1.5rem; padding: .5rem 1.25rem 2rem; align-items: start; }
-.side { display: grid; gap: 1.1rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; scrollbar-width: thin; }
+/* The sides scroll with the page, then stay put once their last panel is showing. --tall is their height. */
+.side { display: grid; gap: 1.1rem; min-width: 0; position: sticky; top: min(1rem, calc(100vh - var(--tall, 0px) - 1rem)); }
 .card { background: var(--sheet); border-bottom: 3px solid var(--edge); border-radius: 3px; padding: 1rem 1.1rem 1.1rem; min-width: 0; }
 .card h2 { font-size: 1.25rem; margin-bottom: .35rem; }
 .card h3 { font-size: 1.05rem; font-weight: 600; }
@@ -221,7 +222,7 @@ dialog summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 
 @media (max-width: 1099px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .side { display: none; position: static; max-height: none; }
+  .side { display: none; position: static; }
   .exploring .side { display: grid; }
   .side .quick { display: none; }   /* the explore list covers it */
   .exploring .right { order: -1; }
