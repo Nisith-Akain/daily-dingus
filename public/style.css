@@ -166,12 +166,13 @@ legend { font-weight: 700; padding: 0; margin-bottom: .25rem; }
 .small .pic p { font-size: .8rem; line-height: 1.1; padding: .3rem; }
 
 /* A forum's own page: the topic and its posts, with the comments beside them. */
-.topic, .talk-side, .tabs { display: none; }
+.topic, .talk-side, .tabs, #backBtn { display: none; }
 .reading .topic { display: block; margin-bottom: 1.5rem; }
 .reading :is(.bar, .side, #adCard, #channelInfo) { display: none; }
-.reading .layout { grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); }
+.reading .layout { grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); row-gap: .8rem; }
 .reading .talk-side { display: block; }
-#backBtn { margin-bottom: .8rem; }
+/* Back has a row to itself, so the topic and the comments start level. */
+.reading #backBtn { display: block; grid-column: 1 / -1; justify-self: start; }
 #topic .post h2 { font-size: 1.8rem; }
 .talk-side .comments { border: 0; margin: 0; padding: .4rem 0 0; display: flex; flex-direction: column; }
 .talk-side .comments form { order: -1; margin-bottom: 1rem; }
