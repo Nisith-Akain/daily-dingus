@@ -26,7 +26,7 @@
 <aside class="side left" aria-label="Channels and recent activity">
   <section class="card quick">
     <h2>Explore channels</h2>
-    <p class="hint">New channels show up here. Press one to add it to your top menu, or to take it off.</p>
+    <p class="hint">New channels show up here. Press one to add it to your top menu, or to take it off. The menu holds 3.</p>
     <ul class="pins" id="allChannels"></ul>
     <button class="btn plain" id="makeBtn" type="button">Make your own channel</button>
   </section>
@@ -38,6 +38,11 @@
 </aside>
 
 <main>
+    <section class="topic" aria-label="Forum">
+      <button class="btn plain" id="backBtn" type="button"><span aria-hidden="true">&#8249;</span> Back</button>
+      <div id="topic"></div>
+      <div class="sort tabs" role="group" aria-label="Show"><button type="button" data-tab-btn="posts"></button><button type="button" data-tab-btn="talk"></button></div>
+    </section>
     <div class="head">
       <h1 id="feedTitle">Everything</h1>
       <div class="sort" id="sortBox" role="group" aria-label="Sort posts by"><button type="button" data-sort="top">Popular</button><button type="button" data-sort="new">Newest</button></div>
@@ -57,10 +62,12 @@
     <button class="btn plain older" id="olderBtn" type="button" hidden>Show older posts</button>
 </main>
 
+<aside class="talk-side card" id="talk" aria-label="Comments on this forum"><h2>Comments</h2></aside>
+
 <aside class="side right" aria-label="Search and trending">
-  <section class="card">
+  <section class="card" id="searchCard">
     <h2>Search</h2>
-    <form id="searchForm" role="search"><input id="searchIn" type="search" placeholder="Posts, people, channels" aria-label="Search posts, people and channels" autocomplete="off"></form>
+    <form id="searchForm" role="search"><input id="searchIn" type="search" placeholder="Posts, forums, people, channels" aria-label="Search posts, forums, people and channels" autocomplete="off"></form>
     <div id="randomBox">
       <div class="split"><h3>Random picks</h3><button class="link" id="shuffleBtn" type="button">Shuffle</button></div>
       <ul class="links" id="picks"></ul>
@@ -70,7 +77,7 @@
       <ul class="links" id="results"></ul>
     </div>
   </section>
-  <section class="card">
+  <section class="card" id="trendCard">
     <h2>Trending</h2>
     <p class="hint" id="trendingNone">Posts people are talking about show up here.</p>
     <ol class="links" id="trending"></ol>
@@ -131,17 +138,20 @@
 <dialog id="postDlg" class="wide" aria-labelledby="postH">
   <form id="postForm" novalidate>
     <h2 id="postH">New post</h2>
-    <label for="chanIn">Channel</label>
-    <select id="chanIn"></select>
-    <label for="titleIn">Title</label>
+    <fieldset><legend>What is it?</legend><div class="choices" id="kindIn"></div></fieldset>
+    <div id="intoBox" hidden><label for="intoIn">Forum</label>
+    <select id="intoIn"></select><p class="hint" id="intoNote" hidden></p></div>
+    <div id="chanBox"><label for="chanIn">Channel</label>
+    <select id="chanIn"></select></div>
+    <label for="titleIn" id="titleL">Title</label>
     <input id="titleIn" maxlength="80" autocomplete="off">
-    <label for="bodyIn">Text (optional)</label>
+    <label for="bodyIn" id="bodyL">Text (optional)</label>
     <textarea id="bodyIn" maxlength="500" rows="4" aria-describedby="bodyLeft"></textarea>
     <p class="hint" id="bodyLeft">Up to 500 characters.</p>
-    <label for="fileIn">Image (optional)</label>
+    <label for="fileIn" id="fileL">Picture (optional)</label>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-    <p class="hint">You can also paste an image. Big photos are shrunk for you. GIFs can be up to 0.9 MB.</p>
-    <div class="preview" id="preview" hidden><img id="previewImg" alt="Your image"><button class="btn plain" id="dropImg" type="button">Remove image</button></div>
+    <p class="hint">You can also paste one. Big photos are shrunk for you. GIFs can be up to 0.9 MB.</p>
+    <div class="preview" id="preview" hidden></div>
     <fieldset><legend>How true is it? (optional)</legend><div class="choices" id="tagIn"></div></fieldset>
     <p class="hint">Anyone on the internet can see your post.</p>
     <p class="err" id="postErr" role="alert"></p>
@@ -185,7 +195,7 @@
   <ul>
     <li>No slurs, and no explicit pictures. Both are blocked.</li>
     <li>Don't share anyone's private details, including your own.</li>
-    <li>You can make 10 posts a day, each up to 500 characters.</li>
+    <li>You can make 10 posts a day, each up to 500 characters. Forums count too, and can be up to 5,000.</li>
     <li>There's no moderator. Anyone can vote to remove something, and it goes after 3 to 5 votes, depending on how busy it is.</li>
     <li>When space runs out, the oldest pictures are cleared first.</li>
   </ul>

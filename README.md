@@ -14,6 +14,8 @@ Your hub of misinformation. Pick a made-up name, post something, and don't belie
 - React with 🧀 Moldy (false), 🥛 Aged well (true) or 🤨 Sus
 - Tag a post "100% real", "Source: trust me bro" or "Definitely fake"
 - Make your own channels, and pick which ones go in your top menu
+- Start a forum with a longer topic and up to 3 pictures. Each one has its own page, where people comment and add posts
+- Like or dislike posts, and search the whole site from Explore
 - Post joke ads that everyone else has to look at
 - Vote things out. There's no moderator: 3 to 5 votes removes something, depending on how busy it is
 - New posts and comments show up without refreshing
